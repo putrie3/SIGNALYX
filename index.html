@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SIGNALYX | Network Monitor</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">SIGNAL<span>YX</span></div>
+        <div class="online">● SYSTEM ONLINE</div>
+    </header>
+
+    <main>
+
+        <section class="welcome">
+            <p>SMART NETWORK PERFORMANCE</p>
+            <h1>Welcome to <span>SIGNALYX</span></h1>
+            <p>Monitor your network performance in real time.</p>
+            <button id="startBtn">START MONITORING</button>
+        </section>
+
+        <section class="dashboard">
+
+            <div class="card">
+                <h3>RSSI</h3>
+                <div class="value" id="rssi">--</div>
+                <p>dBm</p>
+                <span>Signal Strength</span>
+            </div>
+
+            <div class="card">
+                <h3>THROUGHPUT</h3>
+                <div class="value" id="throughput">--</div>
+                <p>Mbps</p>
+                <span>Network Speed</span>
+            </div>
+
+            <div class="card">
+                <h3>LATENCY</h3>
+                <div class="value" id="latency">--</div>
+                <p>ms</p>
+                <span>Response Time</span>
+            </div>
+
+        </section>
+
+        <section class="assistant">
+            <h2>AI Network Assistant</h2>
+            <p>Your intelligent network analysis companion.</p>
+            <input type="text" placeholder="Ask about your network...">
+            <button>ASK AI</button>
+        </section>
+
+    </main>
+
+    <footer>
+        © 2026 SIGNALYX | Smart Network Performance & Analytics
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
