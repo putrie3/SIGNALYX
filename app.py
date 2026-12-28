@@ -125,7 +125,7 @@ def chat():
             }), 400
 
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=f"""
             Kamu adalah SIGNALYX AI Assistant,
             asisten ahli jaringan telekomunikasi.
