@@ -8,7 +8,20 @@ const latencyDisplay = document.getElementById("latency");
 
 let monitoring = false;
 
-// Membaca estimasi kecepatan koneksi
+
+// ================================
+// RSSI MONITORING
+// ================================
+
+function measureRSSI() {
+    rssiDisplay.textContent = "N/A";
+}
+
+
+// ================================
+// THROUGHPUT MONITORING
+// ================================
+
 function measureThroughput() {
     const connection = navigator.connection;
 
@@ -20,17 +33,18 @@ function measureThroughput() {
     }
 }
 
-// Mengukur latency server
+
+// ================================
+// LATENCY MONITORING
+// ================================
+
 async function measureLatency() {
     const start = performance.now();
 
     try {
         await fetch(
-            window.location.href + "?test=" + Date.now(),
-            {
-                method: "HEAD",
-                cache: "no-store"
-            }
+            window.location.origin + "/status?test=" + Date.now(),
+            { cache: "no-store" }
         );
 
         const end = performance.now();
@@ -43,24 +57,21 @@ async function measureLatency() {
     }
 }
 
-// RSSI belum bisa dibaca langsung oleh browser
-function measureRSSI() {
-    rssiDisplay.textContent = "N/A";
-}
 
-// Monitoring utama
+// ================================
+// START MONITORING
+// ================================
+
 async function startMonitoring() {
 
     if (monitoring) return;
 
     monitoring = true;
-
     startBtn.textContent = "STOP MONITORING";
-
-    measureRSSI();
 
     while (monitoring) {
 
+        measureRSSI();
         measureThroughput();
 
         await measureLatency();
@@ -71,7 +82,11 @@ async function startMonitoring() {
     }
 }
 
-// Stop monitoring
+
+// ================================
+// STOP MONITORING
+// ================================
+
 function stopMonitoring() {
 
     monitoring = false;
@@ -79,7 +94,11 @@ function stopMonitoring() {
     startBtn.textContent = "START MONITORING";
 }
 
-// Tombol monitoring
+
+// ================================
+// MONITORING BUTTON
+// ================================
+
 startBtn.addEventListener("click", () => {
 
     if (monitoring) {
@@ -90,51 +109,99 @@ startBtn.addEventListener("click", () => {
 
 });
 
-// AI Assistant sementara
+
+// ================================
+// GEMINI AI ASSISTANT
+// ================================
+
 const aiInput = document.querySelector(".assistant input");
 const aiButton = document.querySelector(".assistant button");
 
-aiButton.addEventListener("click", () => {
+const aiResponse = document.createElement("div");
+
+aiResponse.style.marginTop = "20px";
+aiResponse.style.padding = "15px";
+aiResponse.style.borderRadius = "10px";
+aiResponse.style.background = "#080d1b";
+aiResponse.style.color = "#52e5f2";
+aiResponse.style.whiteSpace = "pre-wrap";
+aiResponse.style.display = "none";
+
+document.querySelector(".assistant").appendChild(aiResponse);
+
+
+async function askAI() {
 
     const question = aiInput.value.trim();
 
     if (!question) {
-        alert("Silakan masukkan pertanyaan!");
+        aiResponse.style.display = "block";
+        aiResponse.textContent =
+            "Silakan masukkan pertanyaan terlebih dahulu.";
         return;
     }
 
-    alert(
-        "SIGNALYX AI Assistant\n\n" +
-        "Pertanyaan kamu: " + question +
-        "\n\nAI Assistant sedang dalam tahap pengembangan."
-    );
+    aiButton.disabled = true;
+    aiButton.textContent = "THINKING...";
 
-    aiInput.value = "";
+    aiResponse.style.display = "block";
+    aiResponse.textContent =
+        "SIGNALYX AI sedang memproses pertanyaanmu...";
 
-});
-
-console.log("SIGNALYX successfully initialized!");
-// Membaca RSSI langsung dari Python Flask
-async function updateRSSI() {
     try {
-        const response = await fetch("http://10.43.194.248:5000/rssi");
+
+        const response = await fetch("/chat", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                message: question
+            })
+
+        });
+
         const data = await response.json();
 
-        if (data.rssi !== null) {
-            rssiDisplay.textContent = data.rssi + "%";
-        } else {
-            rssiDisplay.textContent = "N/A";
+        if (!response.ok) {
+            throw new Error(
+                data.error || "Gagal menghubungi Gemini AI."
+            );
         }
 
+        aiResponse.textContent = data.reply;
+
+        aiInput.value = "";
+
     } catch (error) {
-        console.error("Gagal membaca RSSI:", error);
-        rssiDisplay.textContent = "N/A";
+
+        aiResponse.textContent =
+            "Maaf, AI Assistant mengalami gangguan.\n" +
+            error.message;
+
+        console.error("Gemini Error:", error);
+
+    } finally {
+
+        aiButton.disabled = false;
+        aiButton.textContent = "ASK AI";
+
     }
 }
 
-// Update setiap 2 detik
-setInterval(() => {
-    if (monitoring) {
-        updateRSSI();
+
+aiButton.addEventListener("click", askAI);
+
+aiInput.addEventListener("keydown", (event) => {
+
+    if (event.key === "Enter") {
+        askAI();
     }
-}, 2000);
+
+});
+
+
+console.log("SIGNALYX successfully initialized!");
