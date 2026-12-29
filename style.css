@@ -214,3 +214,83 @@ footer {
         width: 100%;
     }
 }
+
+
+/* THROUGHPUT SPEEDOMETER */
+.speed-card {
+    text-align: center;
+}
+
+.speed-gauge {
+    position: relative;
+    width: 240px;
+    height: 155px;
+    margin: 25px auto;
+    overflow: hidden;
+}
+
+.gauge {
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    left: 10px;
+    top: 0;
+    border-radius: 50%;
+    background: conic-gradient(
+        from 270deg,
+        #22d3ee 0deg,
+        #8b5cf6 180deg,
+        transparent 180deg
+    );
+}
+
+.gauge-inner {
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    left: 20px;
+    top: 20px;
+    border-radius: 50%;
+    background: #111a32;
+}
+
+.gauge-needle {
+    position: absolute;
+    width: 4px;
+    height: 85px;
+    background: white;
+    left: 108px;
+    top: 28px;
+    transform-origin: bottom center;
+    transform: rotate(-90deg);
+    border-radius: 5px;
+    transition: transform 0.5s ease;
+    z-index: 3;
+}
+
+.gauge-center {
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    background: white;
+    border-radius: 50%;
+    left: 102px;
+    top: 105px;
+    z-index: 4;
+}
+
+.speed-number {
+    position: absolute;
+    width: 100%;
+    bottom: 5px;
+    z-index: 5;
+    font-size: 32px;
+    font-weight: bold;
+    color: #22d3ee;
+}
+
+.speed-number small {
+    display: block;
+    font-size: 13px;
+    color: #a78bfa;
+}
