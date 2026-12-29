@@ -1,8 +1,7 @@
 import os
-import platform
-import subprocess
+import time
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory, Response
 from flask_cors import CORS
 from dotenv import load_dotenv
 from google import genai
@@ -23,8 +22,10 @@ CORS(app)
 # =====================================
 
 api_key = os.getenv("GEMINI_API_KEY")
-
 client = genai.Client(api_key=api_key) if api_key else None
+
+# Data untuk pengujian throughput: 5 MiB
+SPEED_TEST_DATA = bytes(range(256)) * 20480
 
 
 # =====================================
@@ -38,12 +39,16 @@ def home():
 
 @app.route("/style.css")
 def css():
-    return send_from_directory(BASE_DIR, "style.css")
+    response = send_from_directory(BASE_DIR, "style.css")
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 @app.route("/script.js")
 def javascript():
-    return send_from_directory(BASE_DIR, "script.js")
+    response = send_from_directory(BASE_DIR, "script.js")
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 # =====================================
@@ -60,46 +65,35 @@ def status():
 
 
 # =====================================
-# RSSI MONITORING
+# LATENCY TEST
 # =====================================
 
-@app.route("/rssi")
-def get_rssi():
+@app.route("/ping")
+def ping():
+    return jsonify({
+        "status": "success",
+        "timestamp": time.time()
+    }), 200, {
+        "Cache-Control": "no-store, no-cache, must-revalidate"
+    }
 
-    try:
-        system = platform.system()
 
-        if system == "Windows":
+# =====================================
+# THROUGHPUT TEST
+# =====================================
 
-            result = subprocess.check_output(
-                ["netsh", "wlan", "show", "interfaces"],
-                text=True,
-                timeout=5
-            )
-
-            for line in result.splitlines():
-                if "Signal" in line:
-                    signal = int(
-                        line.split(":")[1].strip().replace("%", "")
-                    )
-
-                    return jsonify({
-                        "rssi": signal,
-                        "unit": "%",
-                        "status": "success"
-                    })
-
-        return jsonify({
-            "rssi": None,
-            "status": "unavailable",
-            "message": "RSSI tidak tersedia pada server ini."
-        })
-
-    except Exception:
-        return jsonify({
-            "rssi": None,
-            "status": "unavailable"
-        })
+@app.route("/speed-test")
+def speed_test():
+    return Response(
+        SPEED_TEST_DATA,
+        status=200,
+        mimetype="application/octet-stream",
+        headers={
+            "Content-Length": str(len(SPEED_TEST_DATA)),
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            "Pragma": "no-cache"
+        }
+    )
 
 
 # =====================================
@@ -118,41 +112,53 @@ def chat():
         data = request.get_json(silent=True) or {}
 
         message = data.get("message", "").strip()
+        metrics = data.get("metrics", {})
 
         if not message:
             return jsonify({
                 "error": "Pertanyaan tidak boleh kosong."
             }), 400
 
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=f"""
-            Kamu adalah SIGNALYX AI Assistant, teman ngobrol yang ahli jaringan telekomunikasi.
+        prompt = f"""
+Kamu adalah SIGNALYX AI Assistant, teman ngobrol yang memahami
+jaringan telekomunikasi dan performa internet.
 
-Gaya menjawab:
+GAYA MENJAWAB:
 - Gunakan bahasa Indonesia yang santai dan natural.
-- Jawab langsung ke inti, jangan bertele-tele.
+- Jawab langsung ke inti.
+- Jangan bertele-tele.
 - Maksimal 3–5 kalimat untuk pertanyaan sederhana.
-- Hindari bahasa kaku seperti buku pelajaran.
-- Berikan contoh sederhana jika diperlukan.
+- Jelaskan istilah teknis dengan bahasa mudah.
 - Gunakan emoji sesekali, jangan berlebihan.
-- Jangan mengulang pertanyaan pengguna.
-- Jika ditanya hal teknis, jelaskan dengan singkat dan mudah dipahami.
-- Jika tidak tahu, katakan dengan jujur.
+- Jangan mengarang hasil pengukuran.
 
-Kamu memahami WiFi, 4G, 5G, RSSI, Throughput, Latency, Jitter, Packet Loss, dan troubleshooting jaringan.
+DATA MONITORING SIGNALYX TERBARU:
+{metrics}
 
-Pertanyaan pengguna:
+PENTING:
+- Gunakan data monitoring di atas jika relevan dengan pertanyaan.
+- Jika data belum tersedia, katakan bahwa pengukuran belum dilakukan.
+- Throughput menunjukkan kecepatan transfer data ke server SIGNALYX.
+- Latency menunjukkan waktu respons HTTP ke server SIGNALYX.
+- Jitter menunjukkan variasi waktu respons tersebut.
+- Packet Loss pada sistem ini merupakan estimasi kegagalan
+  permintaan HTTP, bukan pengukuran kehilangan paket IP secara langsung.
+- Jangan mengklaim mengukur RSSI perangkat pengguna.
+
+PERTANYAAN PENGGUNA:
 {message}
 """
+
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt
         )
 
         return jsonify({
-            "reply": response.text
+            "reply": response.text or "Maaf, aku belum bisa memberikan jawaban."
         })
 
-    except Exception as error:
-
+    except Exception:
         app.logger.exception("Gemini API error")
 
         return jsonify({
