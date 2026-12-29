@@ -24,12 +24,21 @@ function measureRSSI() {
 
 function measureThroughput() {
     const connection = navigator.connection;
+    let speed = 0;
 
     if (connection && connection.downlink) {
-        throughputDisplay.textContent =
-            connection.downlink.toFixed(2);
+        speed = connection.downlink;
+        throughputDisplay.textContent = speed.toFixed(2);
     } else {
         throughputDisplay.textContent = "N/A";
+    }
+
+    // Menggerakkan jarum speedometer
+    const needle = document.getElementById("speedNeedle");
+
+    if (needle) {
+        const angle = -90 + Math.min(speed / 100, 1) * 180;
+        needle.style.transform = `rotate(${angle}deg)`;
     }
 }
 
