@@ -34,12 +34,24 @@
                 <span>Signal Strength</span>
             </div>
 
-            <div class="card">
-                <h3>THROUGHPUT</h3>
-                <div class="value" id="throughput">--</div>
-                <p>Mbps</p>
-                <span>Network Speed</span>
-            </div>
+           <div class="card speed-card">
+    <h3>THROUGHPUT</h3>
+
+    <div class="speed-gauge">
+        <div class="gauge">
+            <div class="gauge-inner"></div>
+            <div class="gauge-needle" id="speedNeedle"></div>
+            <div class="gauge-center"></div>
+        </div>
+
+        <div class="speed-number">
+            <span id="throughput">0.00</span>
+            <small>Mbps</small>
+        </div>
+    </div>
+
+    <span>Network Speed</span>
+</div>
 
             <div class="card">
                 <h3>LATENCY</h3>
